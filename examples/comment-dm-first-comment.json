@@ -1,0 +1,328 @@
+{
+  "name": "Nimply - comment-to-DM and first comment for one video",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Comment-to-DM + first comment for one video\n1. Fill in **Your video**: the Instagram or Facebook post ID of the video (from Post → Create or Get Many), the keyword, the DM text and a published guide page.\n2. Run it. People who comment the keyword on Instagram/Facebook get the guide by DM.\n3. The same video's YouTube / TikTok posts can't send DMs, so they get the guide link as their first comment (posted by your account when the video goes live).\n\nA new Comment-to-DM automation is saved as a draft: switch it on in the Nimply app (link in `appUrl`). Pin the first comment yourself; apps can't pin.",
+        "height": 300,
+        "width": 520
+      },
+      "id": "d0000000-0000-4000-8000-000000000000",
+      "name": "How it works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -300,
+        -260
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d1000000-0000-4000-8000-000000000001",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "postId",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "keyword",
+              "value": "GUIDE",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "dmMessage",
+              "value": "Here's the guide you asked for 👇",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "guideId",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d2000000-0000-4000-8000-000000000002",
+      "name": "Your video",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "commentDm",
+        "operation": "getAll",
+        "filters": {
+          "postId": "={{ $('Your video').item.json.postId }}",
+          "guideId": "={{ $('Your video').item.json.guideId }}"
+        }
+      },
+      "id": "d3000000-0000-4000-8000-000000000003",
+      "name": "Find automations for the video",
+      "type": "@nimply/n8n-nodes-nimply.nimply",
+      "typeVersion": 1,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.next }}",
+              "rightValue": "add_rule",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d4000000-0000-4000-8000-000000000004",
+      "name": "Is one already watching the account?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "commentDm",
+        "operation": "addRule",
+        "automationId": "={{ $json.data.filter(a => a.coversPost && a.canAddRules).sort((a, b) => (b.status === 'ACTIVE') - (a.status === 'ACTIVE'))[0].id }}",
+        "postId": "={{ $('Your video').item.json.postId }}",
+        "keyword": "={{ $('Your video').item.json.keyword }}",
+        "dmMessage": "={{ $('Your video').item.json.dmMessage }}",
+        "send": "guide",
+        "guideId": "={{ $('Your video').item.json.guideId }}",
+        "additionalFields": {}
+      },
+      "id": "d5000000-0000-4000-8000-000000000005",
+      "name": "Add the rule to it",
+      "type": "@nimply/n8n-nodes-nimply.nimply",
+      "typeVersion": 1,
+      "position": [
+        920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "commentDm",
+        "operation": "create",
+        "postId": "={{ $('Your video').item.json.postId }}",
+        "keyword": "={{ $('Your video').item.json.keyword }}",
+        "dmMessage": "={{ $('Your video').item.json.dmMessage }}",
+        "send": "guide",
+        "guideId": "={{ $('Your video').item.json.guideId }}",
+        "additionalFields": {}
+      },
+      "id": "d6000000-0000-4000-8000-000000000006",
+      "name": "Create a draft automation",
+      "type": "@nimply/n8n-nodes-nimply.nimply",
+      "typeVersion": 1,
+      "position": [
+        920,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "otherPostsOfThisVideo",
+        "options": {}
+      },
+      "id": "d7000000-0000-4000-8000-000000000007",
+      "name": "Same video on YouTube / TikTok",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f1",
+              "leftValue": "={{ $json.canSet }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d8000000-0000-4000-8000-000000000008",
+      "name": "Not live yet",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1380,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "update",
+        "postId": "={{ $json.postId }}",
+        "updateFields": {
+          "firstComment": "={{ $json.suggestedText }}"
+        }
+      },
+      "id": "d9000000-0000-4000-8000-000000000009",
+      "name": "Set the guide link as first comment",
+      "type": "@nimply/n8n-nodes-nimply.nimply",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Your video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Your video": {
+      "main": [
+        [
+          {
+            "node": "Find automations for the video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find automations for the video": {
+      "main": [
+        [
+          {
+            "node": "Is one already watching the account?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is one already watching the account?": {
+      "main": [
+        [
+          {
+            "node": "Add the rule to it",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a draft automation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add the rule to it": {
+      "main": [
+        [
+          {
+            "node": "Same video on YouTube / TikTok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a draft automation": {
+      "main": [
+        [
+          {
+            "node": "Same video on YouTube / TikTok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Same video on YouTube / TikTok": {
+      "main": [
+        [
+          {
+            "node": "Not live yet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not live yet": {
+      "main": [
+        [
+          {
+            "node": "Set the guide link as first comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}

@@ -158,6 +158,7 @@ Ready-to-import workflows live in [`examples/`](examples). To use one, open the 
 | [`agent-from-sheet-row.json`](examples/agent-from-sheet-row.json) | New Google Sheets row → **Agent → Run** with the row's `topic` → Slack message saying how many drafts are waiting for approval |
 | [`lead-to-crm.json`](examples/lead-to-crm.json) | **Nimply Trigger: lead.created** → HTTP Request that sends the lead's name, email, phone and profile to your CRM |
 | [`post-failed-alert.json`](examples/post-failed-alert.json) | **Nimply Trigger: post.failed** → **Post → Get** → Slack alert with the post text and the reason it failed |
+| [`comment-dm-first-comment.json`](examples/comment-dm-first-comment.json) | Fill in a video's Instagram/Facebook post ID, keyword, DM text and guide → **Comment-to-DM → Get Many** → adds the rule to the automation that already watches the account (live ones first), or creates a draft one → the same video's YouTube / TikTok posts that aren't live yet get the guide link as their **first comment** |
 
 ### Run an agent and use its drafts
 
@@ -182,6 +183,8 @@ Pass input from earlier nodes with an expression in **Input (JSON)**:
 To approve the drafts from the workflow (for example after someone replies in Slack), add n8n's **Split Out** node on `outputs.postIds`, then **Post → Approve** with **Post ID** set to `{{ $json.postIds }}`.
 
 ### Comment-to-DM and a first comment for one video
+
+Ready to import: [`examples/comment-dm-first-comment.json`](examples/comment-dm-first-comment.json) does steps 2–4 below.
 
 Say a reel goes to Instagram and YouTube, and people who comment `GUIDE` should get your guide:
 
