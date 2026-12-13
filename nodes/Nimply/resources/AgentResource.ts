@@ -318,6 +318,36 @@ export const agentProperties: INodeProperties[] = [
 		},
 		description: 'Max number of results to return',
 	},
+	{
+		displayName: 'Options',
+		name: 'runsOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: {
+			show: { resource: ['agent'], operation: ['getRuns'] },
+		},
+		options: [
+			{
+				displayName: 'After',
+				name: 'after',
+				type: 'string',
+				default: '',
+				placeholder: '2026-12-07T08:00:00Z',
+				description:
+					'Only runs that started after this point: a date and time (ISO 8601), or the ID of one of this agent’s runs',
+			},
+			{
+				displayName: 'Wait (Seconds)',
+				name: 'wait',
+				type: 'number',
+				typeOptions: { minValue: 0, maxValue: 25 },
+				default: 0,
+				description:
+					'With After: hold the request up to this many seconds until a newer run starts. Returns nothing if none starts in time.',
+			},
+		],
+	},
 ];
 
 function splitTags(tags: unknown): string[] | undefined {
@@ -404,13 +434,16 @@ export async function executeAgent(
 		return await nimplyApiRequest.call(this, 'DELETE', `/v1/agents/${agentId}`);
 	}
 	if (operation === 'getRuns') {
-		const limit = this.getNodeParameter('limit', i) as number;
+		const qs: IDataObject = { limit: this.getNodeParameter('limit', i) as number };
+		const runsOptions = this.getNodeParameter('runsOptions', i, {}) as IDataObject;
+		if (runsOptions.after) qs.after = runsOptions.after;
+		if (runsOptions.wait) qs.wait = runsOptions.wait;
 		const response = (await nimplyApiRequest.call(
 			this,
 			'GET',
 			`/v1/agents/${agentId}/runs`,
 			{},
-			{ limit },
+			qs,
 		)) as { data: IDataObject[] };
 		return response.data;
 	}

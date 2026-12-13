@@ -3,6 +3,7 @@ import type {
 	IExecuteFunctions,
 	ILoadOptionsFunctions,
 	INodeExecutionData,
+	INodeProperties,
 	INodePropertyOptions,
 	INodeType,
 	INodeTypeDescription,
@@ -13,7 +14,10 @@ import { nimplyApiRequest, nimplyApiRequestAllItems, splitIds } from './GenericF
 import { agentProperties, executeAgent } from './resources/AgentResource';
 import { automationProperties, executeAutomation } from './resources/AutomationResource';
 import { brandKitProperties, executeBrandKit } from './resources/BrandKitResource';
+import { commentDmProperties, executeCommentDm } from './resources/CommentDmResource';
 import { designProperties, executeDesign } from './resources/DesignResource';
+import { executeGuide, guideProperties } from './resources/GuideResource';
+import { executeIdea, ideaProperties } from './resources/IdeaResource';
 
 async function loadChannelsByType(
 	this: ILoadOptionsFunctions,
@@ -48,6 +52,47 @@ async function loadNamedList(
 		};
 	});
 }
+
+const FIRST_COMMENT_DESCRIPTION =
+	'A comment the account posts on its own post a few seconds after it goes live, e.g. a link or your guide address. Works on Instagram, Facebook Pages, YouTube, LinkedIn Pages, Threads, X and TikTok; not on stories or other networks. Links show as plain text in YouTube Shorts and TikTok comments, and no network lets apps pin it, so pin it yourself in the app. Max 1,200 characters.';
+
+const firstCommentField: INodeProperties = {
+	displayName: 'First Comment',
+	name: 'firstComment',
+	type: 'string',
+	typeOptions: { rows: 2 },
+	default: '',
+	description: FIRST_COMMENT_DESCRIPTION,
+};
+
+const clientTagField: INodeProperties = {
+	displayName: 'Client Tag',
+	name: 'client',
+	type: 'string',
+	default: '',
+	placeholder: 'my-app',
+	description:
+		'A short label for the app or workflow that made the post (lowercase letters, digits and dashes, up to 40 characters). Get Many Posts can filter by it.',
+};
+
+const thumbnailField: INodeProperties = {
+	displayName: 'Thumbnail Media ID',
+	name: 'thumbnailMediaId',
+	type: 'string',
+	default: '',
+	description:
+		'Custom cover image for a video: the ID of an image uploaded with the Media resource. If the network refuses the image, the video still publishes.',
+};
+
+const coverFrameField: INodeProperties = {
+	displayName: 'Cover Frame (Milliseconds)',
+	name: 'coverTimestampMs',
+	type: 'number',
+	typeOptions: { minValue: 0 },
+	default: 0,
+	description:
+		'The video frame to use as the cover, in milliseconds from the start. A Thumbnail Media ID wins over it.',
+};
 
 /** Copy collection fields into the body, skipping fields left empty. */
 function assignSetFields(body: IDataObject, fields: IDataObject): void {
@@ -89,7 +134,10 @@ export class Nimply implements INodeType {
 					{ name: 'Automation', value: 'automation' },
 					{ name: 'Brand Kit', value: 'brandKit' },
 					{ name: 'Channel', value: 'channel' },
+					{ name: 'Comment-to-DM', value: 'commentDm' },
 					{ name: 'Design', value: 'design' },
+					{ name: 'Guide Page', value: 'guide' },
+					{ name: 'Idea', value: 'idea' },
 					{ name: 'Link Page', value: 'linkPage' },
 					{ name: 'Media', value: 'media' },
 					{ name: 'Post', value: 'post' },
@@ -203,7 +251,7 @@ export class Nimply implements INodeType {
 					{
 						name: 'Update',
 						value: 'update',
-						description: 'Update the content or title of a post',
+						description: 'Change the text, title, first comment, thumbnail or tags of a post',
 						action: 'Update a post',
 					},
 				],
@@ -298,6 +346,7 @@ export class Nimply implements INodeType {
 					show: { resource: ['post'], operation: ['create'] },
 				},
 				options: [
+					clientTagField,
 					{
 						displayName: 'Content Type',
 						name: 'contentType',
@@ -312,6 +361,19 @@ export class Nimply implements INodeType {
 						description: 'Content type. Multiple media on a POST become a carousel.',
 					},
 					{
+						...coverFrameField,
+						description: `${coverFrameField.description} Used by TikTok, Instagram Reels and Pinterest video pins.`,
+					},
+					firstCommentField,
+					{
+						displayName: 'Made With AI',
+						name: 'aiGenerated',
+						type: 'boolean',
+						default: false,
+						description:
+							'Whether to ask each network to show its own "made with AI" label. Applied on YouTube, TikTok videos, Instagram (not stories), Threads, and Facebook Page text or multi-photo posts. Other networks have no label.',
+					},
+					{
 						displayName: 'Media IDs',
 						name: 'mediaIds',
 						type: 'string',
@@ -319,6 +381,7 @@ export class Nimply implements INodeType {
 						description:
 							'Comma-separated media asset IDs in display order (upload via the Media resource first)',
 					},
+					thumbnailField,
 					{
 						displayName: 'Title',
 						name: 'title',
@@ -405,6 +468,7 @@ export class Nimply implements INodeType {
 						default: '22',
 						description: 'YouTube video category',
 					},
+					clientTagField,
 					{
 						displayName: 'Contains AI-Made Content',
 						name: 'containsSyntheticMedia',
@@ -421,6 +485,7 @@ export class Nimply implements INodeType {
 						default: '',
 						description: 'Video description',
 					},
+					firstCommentField,
 					{
 						displayName: 'License',
 						name: 'license',
@@ -453,6 +518,11 @@ export class Nimply implements INodeType {
 						placeholder: 'social media, marketing tips',
 						description:
 							'Comma-separated words people might search for. YouTube allows 500 characters for all tags together.',
+					},
+					{
+						...thumbnailField,
+						description:
+							'Custom thumbnail: the ID of an image uploaded with the Media resource. YouTube only takes custom thumbnails on verified channels; if it refuses the image, the video still publishes.',
 					},
 					{
 						displayName: 'Video Type',
@@ -517,6 +587,14 @@ export class Nimply implements INodeType {
 				},
 				options: [
 					{
+						displayName: 'AI-Generated Label',
+						name: 'aiGenerated',
+						type: 'boolean',
+						default: false,
+						description:
+							"Whether to add TikTok's \"AI-generated\" label to the video (video posts only)",
+					},
+					{
 						displayName: 'Allow Comments',
 						name: 'allowComments',
 						type: 'boolean',
@@ -553,6 +631,9 @@ export class Nimply implements INodeType {
 						default: '',
 						description: 'Post caption',
 					},
+					clientTagField,
+					coverFrameField,
+					firstCommentField,
 					{
 						displayName: 'Send to TikTok Drafts',
 						name: 'uploadToDraft',
@@ -568,6 +649,7 @@ export class Nimply implements INodeType {
 						default: '',
 						description: 'Post title (max 100 characters)',
 					},
+					thumbnailField,
 					{
 						displayName: 'Your Brand',
 						name: 'brandOrganic',
@@ -637,6 +719,11 @@ export class Nimply implements INodeType {
 						default: '',
 						description: 'Alt text for accessibility (max 500 characters)',
 					},
+					clientTagField,
+					{
+						...coverFrameField,
+						description: 'Video pins: the frame to use as the cover, in milliseconds from the start',
+					},
 					{
 						displayName: 'Description',
 						name: 'content',
@@ -651,6 +738,14 @@ export class Nimply implements INodeType {
 						type: 'string',
 						default: '',
 						description: 'URL the pin links to',
+					},
+					{
+						...firstCommentField,
+						description: `${FIRST_COMMENT_DESCRIPTION} Pinterest is not one of these networks, so on a pin it is skipped.`,
+					},
+					{
+						...thumbnailField,
+						description: 'Video pins: the ID of an image uploaded with the Media resource to use as the cover',
 					},
 					{
 						displayName: 'Title',
@@ -698,6 +793,11 @@ export class Nimply implements INodeType {
 					show: { resource: ['post'], operation: ['createLinkedIn'] },
 				},
 				options: [
+					clientTagField,
+					{
+						...firstCommentField,
+						description: `${FIRST_COMMENT_DESCRIPTION} On LinkedIn it works on company pages.`,
+					},
 					{
 						displayName: 'Media IDs',
 						name: 'mediaIds',
@@ -705,6 +805,10 @@ export class Nimply implements INodeType {
 						default: '',
 						description:
 							'Comma-separated media asset IDs in display order: up to 20 images or 1 video (upload via the Media resource first)',
+					},
+					{
+						...thumbnailField,
+						description: 'Custom thumbnail for a video post: the ID of an image uploaded with the Media resource',
 					},
 					{
 						displayName: 'Visibility',
@@ -732,7 +836,7 @@ export class Nimply implements INodeType {
 					show: { resource: ['post'], operation: ['createBulk'] },
 				},
 				description:
-					'JSON array of 1–50 posts. Each item follows the create-post body (channelIds, content, title, contentType, mediaIds, schedule).',
+					'JSON array of 1–50 posts. Each item follows the create-post body (channelIds, content, title, contentType, mediaIds, schedule, firstComment, aiGenerated, client, thumbnailMediaId, coverTimestampMs).',
 			},
 
 			// post:get / delete / publish / schedule / update
@@ -772,6 +876,39 @@ export class Nimply implements INodeType {
 				},
 				description: 'Optional feedback saved with the decision',
 			},
+			{
+				displayName: 'Publish Now if Time Has Passed',
+				name: 'confirmLatePublish',
+				type: 'boolean',
+				default: false,
+				displayOptions: {
+					show: { resource: ['post'], operation: ['approve'] },
+				},
+				description:
+					'Whether to approve a post whose publish time has already passed, which publishes it at once. Off: such an approval fails so a person can decide first.',
+			},
+
+			// post:requestApproval
+			{
+				displayName: 'Options',
+				name: 'approvalOptions',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				displayOptions: {
+					show: { resource: ['post'], operation: ['requestApproval'] },
+				},
+				options: [
+					{
+						displayName: 'Proposed Publish Time',
+						name: 'scheduledAt',
+						type: 'dateTime',
+						default: '',
+						description:
+							'A future time to publish at. Approving the post in Nimply schedules it for this time; the approver can still change it.',
+					},
+				],
+			},
 
 			// post:schedule
 			{
@@ -804,6 +941,28 @@ export class Nimply implements INodeType {
 						typeOptions: { rows: 4 },
 						default: '',
 						description: 'New post text/caption',
+					},
+					{
+						...coverFrameField,
+						description: 'New cover frame of the video, in milliseconds from the start',
+					},
+					{
+						...firstCommentField,
+						description: `${FIRST_COMMENT_DESCRIPTION} Can be changed until the post is published. Leave empty to remove it.`,
+					},
+					{
+						displayName: 'Tags',
+						name: 'tags',
+						type: 'string',
+						default: '',
+						placeholder: 'social media, marketing tips',
+						description:
+							'YouTube posts only: comma-separated tags that replace the current ones. Leave empty to remove them.',
+					},
+					{
+						...thumbnailField,
+						description:
+							'New custom video thumbnail: the ID of an image uploaded with the Media resource. Leave empty to remove it.',
 					},
 					{
 						displayName: 'Title',
@@ -857,6 +1016,35 @@ export class Nimply implements INodeType {
 							'Only return posts of this channel. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 					},
 					{
+						displayName: 'Client Tag',
+						name: 'client',
+						type: 'string',
+						default: '',
+						description: 'Only return posts made with this Client Tag',
+					},
+					{
+						displayName: 'Source',
+						name: 'source',
+						type: 'options',
+						options: [
+							{
+								name: 'Made in Nimply',
+								value: 'nimply',
+							},
+							{
+								name: 'Posted Outside Nimply',
+								value: 'external',
+								description: 'Posts published on the network itself, read only',
+							},
+							{
+								name: 'Both',
+								value: 'all',
+							},
+						],
+						default: 'nimply',
+						description: 'Which posts to list',
+					},
+					{
 						displayName: 'Status',
 						name: 'status',
 						type: 'options',
@@ -904,8 +1092,28 @@ export class Nimply implements INodeType {
 						description: "Get a channel's posting time slots per weekday",
 						action: 'Get a channel schedule',
 					},
+					{
+						name: 'Get TikTok Creator Info',
+						value: 'getTikTokCreatorInfo',
+						description:
+							'What a TikTok account allows before you post: who can see posts, whether comments, Duet and Stitch are available, and the longest video',
+						action: 'Get tik tok creator info',
+					},
 				],
 				default: 'getAll',
+			},
+			{
+				displayName: 'Channel Name or ID',
+				name: 'channelId',
+				type: 'options',
+				typeOptions: { loadOptionsMethod: 'getTikTokChannels' },
+				required: true,
+				default: '',
+				displayOptions: {
+					show: { resource: ['channel'], operation: ['getTikTokCreatorInfo'] },
+				},
+				description:
+					'TikTok channel. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 			},
 			{
 				displayName: 'Channel Name or ID',
@@ -1428,6 +1636,9 @@ export class Nimply implements INodeType {
 			...automationProperties,
 			...designProperties,
 			...brandKitProperties,
+			...commentDmProperties,
+			...guideProperties,
+			...ideaProperties,
 		],
 	};
 
@@ -1496,6 +1707,56 @@ export class Nimply implements INodeType {
 				}));
 			},
 
+			async getCommentDmAutomations(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				return loadNamedList.call(this, '/v1/comment-dm-automations');
+			},
+
+			async getGuides(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				const pageId = this.getCurrentNodeParameter('pageId') as string;
+				if (!pageId) return [];
+				const response = (await nimplyApiRequest.call(
+					this,
+					'GET',
+					`/v1/link-pages/${pageId}/guides`,
+				)) as { data?: Array<{ id: string; title: string; status: string }> };
+				return (response.data ?? []).map((guide) => ({
+					name: guide.status === 'PUBLISHED' ? guide.title : `${guide.title} (draft)`,
+					value: guide.id,
+				}));
+			},
+
+			async getAllGuides(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				const pages = (await nimplyApiRequest.call(this, 'GET', '/v1/link-pages')) as {
+					data?: Array<{ id: string; handle: string }>;
+				};
+				const options: INodePropertyOptions[] = [];
+				for (const page of pages.data ?? []) {
+					const response = (await nimplyApiRequest.call(
+						this,
+						'GET',
+						`/v1/link-pages/${page.id}/guides`,
+					)) as { data?: Array<{ id: string; title: string; status: string }> };
+					for (const guide of response.data ?? []) {
+						const draft = guide.status === 'PUBLISHED' ? '' : ', draft';
+						options.push({
+							name: `${guide.title} (nimply.link/${page.handle}${draft})`,
+							value: guide.id,
+						});
+					}
+				}
+				return options;
+			},
+
+			async getInstagramFacebookChannels(
+				this: ILoadOptionsFunctions,
+			): Promise<INodePropertyOptions[]> {
+				return loadChannelsByType.call(this, [
+					'INSTAGRAM_PROFESSIONAL',
+					'INSTAGRAM_PERSONAL',
+					'FACEBOOK_PAGE',
+				]);
+			},
+
 			async getYouTubeChannels(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 				return loadChannelsByType.call(this, ['YOUTUBE']);
 			},
@@ -1549,14 +1810,9 @@ export class Nimply implements INodeType {
 						if (content) body.content = content;
 
 						const additionalFields = this.getNodeParameter('additionalFields', i) as IDataObject;
-						if (additionalFields.title) body.title = additionalFields.title;
-						if (additionalFields.contentType) body.contentType = additionalFields.contentType;
-						if (additionalFields.mediaIds) {
-							body.mediaIds = (additionalFields.mediaIds as string)
-								.split(',')
-								.map((id) => id.trim())
-								.filter((id) => id !== '');
-						}
+						const { mediaIds, ...otherFields } = additionalFields;
+						assignSetFields(body, otherFields);
+						if (mediaIds) body.mediaIds = splitIds(mediaIds as string);
 
 						const schedule = this.getNodeParameter('schedule', i) as string;
 						if (schedule === 'custom') {
@@ -1598,11 +1854,12 @@ export class Nimply implements INodeType {
 							assignSetFields(body, this.getNodeParameter('pinterestFields', i) as IDataObject);
 						} else {
 							body.content = this.getNodeParameter('content', i) as string;
-							const linkedinFields = this.getNodeParameter('linkedinFields', i) as IDataObject;
-							if (linkedinFields.mediaIds) {
-								body.mediaIds = splitIds(linkedinFields.mediaIds as string);
-							}
-							if (linkedinFields.visibility) body.visibility = linkedinFields.visibility;
+							const { mediaIds, ...linkedinFields } = this.getNodeParameter(
+								'linkedinFields',
+								i,
+							) as IDataObject;
+							assignSetFields(body, linkedinFields);
+							if (mediaIds) body.mediaIds = splitIds(mediaIds as string);
 						}
 
 						const schedule = this.getNodeParameter('schedule', i) as string;
@@ -1656,7 +1913,24 @@ export class Nimply implements INodeType {
 						}
 					} else if (operation === 'update') {
 						const postId = this.getNodeParameter('postId', i) as string;
-						const body = this.getNodeParameter('updateFields', i) as IDataObject;
+						const updateFields = this.getNodeParameter('updateFields', i) as IDataObject;
+						const body: IDataObject = {};
+						for (const [key, value] of Object.entries(updateFields)) {
+							if (key === 'tags') {
+								// One comma-separated line; empty removes the tags.
+								body.tags = splitIds(value as string);
+							} else if (key === 'firstComment' || key === 'thumbnailMediaId') {
+								// Empty clears it.
+								body[key] = value === '' ? null : value;
+							} else if (value !== '' && value !== undefined) {
+								body[key] = value;
+							}
+						}
+						if (Object.keys(body).length === 0) {
+							throw new NodeOperationError(this.getNode(), 'Set at least one field to update', {
+								itemIndex: i,
+							});
+						}
 						responseData = await nimplyApiRequest.call(this, 'PATCH', `/v1/posts/${postId}`, body);
 					} else if (operation === 'delete') {
 						const postId = this.getNodeParameter('postId', i) as string;
@@ -1683,18 +1957,24 @@ export class Nimply implements INodeType {
 					} else if (operation === 'approve' || operation === 'reject') {
 						const postId = this.getNodeParameter('postId', i) as string;
 						const comment = this.getNodeParameter('comment', i, '') as string;
+						const body: IDataObject = comment ? { comment } : {};
+						if (operation === 'approve' && this.getNodeParameter('confirmLatePublish', i, false)) {
+							body.confirmLatePublish = true;
+						}
 						responseData = await nimplyApiRequest.call(
 							this,
 							'POST',
 							`/v1/posts/${postId}/${operation}`,
-							comment ? { comment } : {},
+							body,
 						);
 					} else if (operation === 'requestApproval') {
 						const postId = this.getNodeParameter('postId', i) as string;
+						const approvalOptions = this.getNodeParameter('approvalOptions', i) as IDataObject;
 						responseData = await nimplyApiRequest.call(
 							this,
 							'POST',
 							`/v1/posts/${postId}/request-approval`,
+							approvalOptions.scheduledAt ? { scheduledAt: approvalOptions.scheduledAt } : {},
 						);
 					} else {
 						throw new NodeOperationError(
@@ -1715,6 +1995,13 @@ export class Nimply implements INodeType {
 							this,
 							'GET',
 							`/v1/channels/${channelId}/schedule`,
+						);
+					} else if (operation === 'getTikTokCreatorInfo') {
+						const channelId = this.getNodeParameter('channelId', i) as string;
+						responseData = await nimplyApiRequest.call(
+							this,
+							'GET',
+							`/v1/channels/${channelId}/tiktok/creator-info`,
 						);
 					} else {
 						throw new NodeOperationError(
@@ -1939,6 +2226,12 @@ export class Nimply implements INodeType {
 					responseData = await executeDesign.call(this, operation, i);
 				} else if (resource === 'brandKit') {
 					responseData = await executeBrandKit.call(this, operation, i);
+				} else if (resource === 'commentDm') {
+					responseData = await executeCommentDm.call(this, operation, i);
+				} else if (resource === 'guide') {
+					responseData = await executeGuide.call(this, operation, i);
+				} else if (resource === 'idea') {
+					responseData = await executeIdea.call(this, operation, i);
 				} else if (resource === 'workspace') {
 					responseData = await nimplyApiRequest.call(this, 'GET', '/v1/workspace');
 				} else {

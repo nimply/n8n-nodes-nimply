@@ -4,7 +4,7 @@ This is an n8n community node package for [Nimply](https://nimply.io), the AI so
 
 It contains two nodes:
 
-- **Nimply** — run agents and automations, create designs and brand kits, create, approve, schedule and publish posts, manage media and link pages, and read analytics.
+- **Nimply** — run agents and automations, create designs and brand kits, create, approve, schedule and publish posts, set up comment-to-DM for a video, manage media, link pages and guide pages, read idea cards, and read analytics.
 - **Nimply Trigger** — start workflows when events happen in your Nimply workspace (post published, post failed, approval requested, new lead, ...).
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/reference/license/) workflow automation platform.
@@ -34,9 +34,10 @@ The nodes use the **Nimply API** credential type:
      | --- | --- |
      | Posts | `posts:read`; `posts:write` to create, update and approve; `posts:publish` to publish (`now`, `next_slot`, or a time) |
      | Channels, media, analytics, workspace | `channels:read`, `media:read` / `media:write`, `analytics:read`, `workspace:read` |
-     | Link pages | `links:read`, `links:write` |
+     | Link pages and guide pages | `links:read`, `links:write` |
+     | Ideas | `ideas:read` |
      | Agents | `agents:read`, `agents:write` (hire, change, remove), `agents:run` (run, cancel) |
-     | Automations | `automations:read`, `automations:write` |
+     | Automations and Comment-to-DM | `automations:read`, `automations:write` |
      | Designs and brand kits | `designs:read`, `designs:write` |
      | Trigger | `webhooks:manage` |
 2. In n8n, create a new **Nimply API** credential and paste the key.
@@ -50,18 +51,18 @@ The credential is verified against `GET /v1/workspace`.
 
 | Resource | Operation | Description |
 | --- | --- | --- |
-| Post | Create | Create a post on one or more channels (`draft`, `next_slot`, `now`, or a specific datetime) |
+| Post | Create | Create a post on one or more channels (`draft`, `next_slot`, `now`, or a specific datetime), with an optional first comment, "made with AI" label, video thumbnail and client tag |
 | Post | Create Bulk | Create up to 50 posts in one request |
 | Post | Create YouTube Video | Upload a video or Short with full YouTube options — category, visibility, license, subscriber notification, embedding, made-for-kids, AI-made content label |
 | Post | Create TikTok Post | Post a video or photos with comment/Duet/Stitch settings and commercial-content disclosure, or send it to the creator's TikTok drafts |
 | Post | Create Pinterest Pin | Create a pin on a specific board (picked from a live dropdown) with a destination link and alt text |
 | Post | Create LinkedIn Post | Post to a connected LinkedIn channel with visibility control (public or connections only) |
-| Post | Request Approval | Send a draft for approval |
-| Post | Approve | Approve a post waiting for approval, with an optional comment |
+| Post | Request Approval | Send a draft for approval, optionally with a proposed publish time |
+| Post | Approve | Approve a post waiting for approval, with an optional comment (and, if its time has passed, publish it now) |
 | Post | Reject | Send a post back with feedback |
 | Post | Get | Get a single post |
-| Post | Get Many | List posts, filterable by status and channel (cursor pagination handled for you) |
-| Post | Update | Update the content/title of a draft or scheduled post |
+| Post | Get Many | List posts, filterable by status, channel, client tag and source (made in Nimply or posted outside it); cursor pagination handled for you |
+| Post | Update | Change the text, title, first comment, video thumbnail, cover frame or YouTube tags of a draft or scheduled post |
 | Post | Delete | Delete a draft or scheduled post |
 | Post | Schedule | Set or change when a post will publish |
 | Post | Unschedule | Move a scheduled post back to draft and clear its publish time |
@@ -69,6 +70,7 @@ The credential is verified against `GET /v1/workspace`.
 | Channel | Get | Get one connected channel |
 | Channel | Get Many | List connected channels |
 | Channel | Get Schedule | Get a channel's posting time slots per weekday |
+| Channel | Get TikTok Creator Info | What a TikTok account allows before you post (who can see posts, comments/Duet/Stitch, longest video) |
 | Media | Upload From URL | Import a file from a public URL into workspace storage |
 | Media | Upload Binary | Upload binary data from a previous node (Drive, FTP, …) via a presigned URL |
 | Media | Get | Get one media asset |
@@ -84,13 +86,21 @@ The credential is verified against `GET /v1/workspace`.
 | Link Page | Delete Block | Remove a block from a page |
 | Link Page | Get Analytics | Views and clicks for the last 7 days, 28 days or 12 months |
 | Link Page | Publish | Publish the page draft so changes go live at nimply.link |
+| Guide Page | Get Many / Get | List the guides of a Nimply Page, or get one with its blocks |
+| Guide Page | Create / Update | Write a guide (a recipe, checklist, the steps from a video, a free download) from blocks, with optional email gate, AI buttons, cover and address. Saved as a draft |
+| Guide Page | Publish / Unpublish / Delete | Put a guide live at `nimply.link/<handle>/guides/<slug>`, take it offline, or delete it |
+| Comment-to-DM | Get Many | Find comment-to-DM automations; with a video's post ID, the answer says what to do next |
+| Comment-to-DM | Add Rule for a Video | People who comment a keyword on an Instagram or Facebook video get a DM with a message, link or guide page. Works on automations that are already on |
+| Comment-to-DM | Create for a Video | Create a new comment-to-DM automation for a video, as a draft you switch on in the Nimply app |
+| Comment-to-DM | Remove Rule | Remove a video's keyword rule |
+| Idea | Get Many / Get | Read the cards on your Ideas boards, including the ones agents such as Trend Scout write |
 | Agent | Get Templates / Get Template | List the agents you can hire, and the setup fields each one asks for |
 | Agent | Hire | Hire an agent from a template on your channels |
 | Agent | Get / Get Many | Get your agents, filterable by status and template |
 | Agent | Update | Rename, pause or resume an agent, or change its settings and channels |
 | Agent | Remove | Remove an agent |
 | Agent | Run | Run an agent now and (optionally) wait for the result. Uses AI credits; output lands as posts awaiting approval |
-| Agent | Get Run / Get Runs / Cancel Run | Check, list or stop runs |
+| Agent | Get Run / Get Runs / Cancel Run | Check, list or stop runs. Get Runs can wait for the next run to start |
 | Automation | Get Recipes / Get Step Types | List ready-made recipes and the triggers and actions you can use |
 | Automation | Create From Recipe / Create | Create an automation as a draft, from a recipe or from a list of steps |
 | Automation | Get / Get Many / Update / Delete | Manage automations |
@@ -118,10 +128,16 @@ The generic **Create** operation covers the fields every platform understands. F
 platforms with their own options, use the dedicated operations instead — they expose the
 full option set with dropdowns populated live from your account:
 
-- **Create YouTube Video** — title (required), video or Short, category, visibility (public/unlisted/private), license, notify subscribers, allow embedding, made for kids, contains AI-made content.
-- **Create TikTok Post** — allow comments/Duet/Stitch, branded-content and your-brand disclosure, or **Send to TikTok Drafts** to finish the post in the TikTok app (the only option for private accounts). TikTok posts publish publicly; the old privacy-level setting is no longer used.
-- **Create Pinterest Pin** — board (required; picked from the channel's boards), title, description, destination link, alt text.
-- **Create LinkedIn Post** — content (required), media, visibility (public or connections only).
+- **Create YouTube Video** — title (required), video or Short, category, tags, visibility (public/unlisted/private), license, notify subscribers, allow embedding, made for kids, contains AI-made content, custom thumbnail, first comment.
+- **Create TikTok Post** — allow comments/Duet/Stitch, branded-content and your-brand disclosure, AI-generated label, cover image or frame, first comment, or **Send to TikTok Drafts** to finish the post in the TikTok app (the only option for private accounts). TikTok posts publish publicly; the old privacy-level setting is no longer used.
+- **Create Pinterest Pin** — board (required; picked from the channel's boards), title, description, destination link, alt text, video pin cover.
+- **Create LinkedIn Post** — content (required), media, visibility (public or connections only), video thumbnail, first comment (company pages).
+
+Every create operation also takes a **Client Tag**, a short label for the workflow that made the post, which **Get Many** can filter by.
+
+#### First comment
+
+**First Comment** is a comment the account posts on its own post a few seconds after it goes live, for example a link or a guide address. It works on Instagram, Facebook Pages, YouTube, LinkedIn Pages, Threads, X and TikTok, but not on stories. Links show as plain text in YouTube Shorts and TikTok comments, so keep the address short. No network lets apps pin a comment, so pin it yourself in the app if you want it on top. Change it with **Post → Update** until the post is published; leave the field empty to remove it. Each post returns `firstComment.status` (`PENDING`, `POSTED`, `FAILED` or `SKIPPED`).
 
 Facebook, Instagram, X/Twitter, and Threads have no extra options — use the generic **Create** operation for those.
 
@@ -164,6 +180,24 @@ Pass input from earlier nodes with an expression in **Input (JSON)**:
 ```
 
 To approve the drafts from the workflow (for example after someone replies in Slack), add n8n's **Split Out** node on `outputs.postIds`, then **Post → Approve** with **Post ID** set to `{{ $json.postIds }}`.
+
+### Comment-to-DM and a first comment for one video
+
+Say a reel goes to Instagram and YouTube, and people who comment `GUIDE` should get your guide:
+
+1. **Guide Page → Create** with your page, a title and the steps as blocks:
+   ```json
+   [
+     { "type": "TEXT", "config": { "content": "## 1. Grind coarse\nAbout 80 g for 1 litre." } },
+     { "type": "LINK", "config": { "title": "The grinder I use", "url": "https://example.com/grinder" } }
+   ]
+   ```
+   Check it, then **Guide Page → Publish**. (No guide? Use **Send: A Link** in step 3 instead.)
+2. **Comment-to-DM → Get Many** with **Post ID** set to the Instagram post and **Guide** set to your guide. The answer's `next` says what to do:
+   - `add_rule`: pick one of the automations with `coversPost: true` and go to step 3.
+   - `create_automation`: no automation watches that account yet; use **Create for a Video** in step 3. It is saved as a draft: switch it on in the Nimply app (`appUrl`).
+3. **Comment-to-DM → Add Rule for a Video** with the post ID, **Keyword** `GUIDE`, a **DM Message** and **Send: A Guide Page**. The rule works as soon as the video is live.
+4. YouTube and TikTok can't send DMs, so put the link in those posts' first comment instead. The answer from step 2 or 3 lists the same video's other posts in `otherPostsOfThisVideo`, each with a ready `suggestedText`. Add n8n's **Split Out** node on `otherPostsOfThisVideo`, keep the items with `canSet: true`, then run **Post → Update** with **Post ID** `{{ $json.postId }}` and **First Comment** `{{ $json.suggestedText }}`. Say "link in the first comment" in those captions. A post that is already live can't get one: `how` says what to do by hand.
 
 ### Create a carousel design
 
