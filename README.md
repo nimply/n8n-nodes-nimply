@@ -250,7 +250,9 @@ Requires n8n 1.x and Node.js >= 18.10.
 
 ## Resources
 
-- [Nimply API documentation](https://nimply.io/docs/api)
+- [Nimply developer docs](https://developer.nimply.io/docs)
+- [API reference](https://developer.nimply.io/docs/api-reference)
+- [Comment-to-DM and first comment for a video](https://developer.nimply.io/docs/automations#the-same-video-on-networks-without-dms)
 - [n8n community nodes documentation](https://docs.n8n.io/integrations/community-nodes/)
 
 ## License
