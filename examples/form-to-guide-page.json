@@ -1,0 +1,136 @@
+{
+  "name": "Nimply - turn a form into a published guide page",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Form → guide page on your Nimply Page\nOpen the form, type a title and the steps (one step per line), and submit. Nimply makes a guide with one section per step, publishes it on your Nimply Page and shows you its link.\n\n**Fill in:** pick your Nimply Page on **Nimply: create the guide** and attach your Nimply API credential. Then use the form's Test or Production URL (on **Guide form**).\n\nThe guide goes live straight away, so anyone with the link can read it. To check it first, remove **Nimply: publish the guide** and publish it from the Nimply app. A guide with problems (listed in `problems`) can't be published until they are fixed.",
+        "height": 360,
+        "width": 560
+      },
+      "id": "90000000-0000-4000-8000-000000000000",
+      "name": "How it works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "New guide",
+        "formDescription": "Write a title and the steps. Each line becomes one step of the guide.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Title",
+              "placeholder": "Cold brew at home",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Steps",
+              "fieldType": "textarea",
+              "placeholder": "Grind 100 g of coffee coarsely\nAdd 1 litre of cold water\nLeave it in the fridge for 16 hours",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "91000000-0000-4000-8000-000000000001",
+      "name": "Guide form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "guide",
+        "operation": "create",
+        "pageId": "",
+        "title": "={{ $json.Title }}",
+        "blocks": "={{ JSON.stringify($json.Steps.split('\\n').map(line => line.trim()).filter(Boolean).map((line, i) => ({ type: 'TEXT', config: { content: '## Step ' + (i + 1) + '\\n' + line } }))) }}",
+        "additionalFields": {}
+      },
+      "id": "92000000-0000-4000-8000-000000000002",
+      "name": "Nimply: create the guide",
+      "type": "@nimply/n8n-nodes-nimply.nimply",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "guide",
+        "operation": "publish",
+        "pageId": "={{ $json.pageId }}",
+        "guideId": "={{ $json.id }}"
+      },
+      "id": "93000000-0000-4000-8000-000000000003",
+      "name": "Nimply: publish the guide",
+      "type": "@nimply/n8n-nodes-nimply.nimply",
+      "typeVersion": 1,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Your guide is live",
+        "completionMessage": "=Here is the link: {{ $json.url }}",
+        "options": {}
+      },
+      "id": "94000000-0000-4000-8000-000000000004",
+      "name": "Show the link",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Guide form": {
+      "main": [
+        [
+          {
+            "node": "Nimply: create the guide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nimply: create the guide": {
+      "main": [
+        [
+          {
+            "node": "Nimply: publish the guide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nimply: publish the guide": {
+      "main": [
+        [
+          {
+            "node": "Show the link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}

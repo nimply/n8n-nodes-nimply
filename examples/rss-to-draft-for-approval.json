@@ -1,0 +1,99 @@
+{
+  "name": "Nimply - turn new blog articles into posts for approval",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## New article → post waiting for approval\nWhen your blog or news feed has a new article, this makes a draft post with its title and link, then sends it for approval. Nothing is published until a person approves it in the Nimply Planner.\n\n**Fill in:** your feed address on **New article in feed**, the channels on **Nimply: draft the post**, and your Nimply API credential.\n\nOne draft is made per channel, and each one is sent for approval. The feed is checked every hour.",
+        "height": 320,
+        "width": 520
+      },
+      "id": "a0000000-0000-4000-8000-000000000000",
+      "name": "How it works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -300,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "feedUrl": "https://example.com/feed.xml"
+      },
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "New article in feed",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "channelIds": [],
+        "content": "={{ $json.title }}\n\n{{ $json.link }}",
+        "schedule": "draft",
+        "additionalFields": {}
+      },
+      "id": "a2000000-0000-4000-8000-000000000002",
+      "name": "Nimply: draft the post",
+      "type": "@nimply/n8n-nodes-nimply.nimply",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "requestApproval",
+        "postId": "={{ $json.id }}",
+        "approvalOptions": {}
+      },
+      "id": "a3000000-0000-4000-8000-000000000003",
+      "name": "Nimply: ask for approval",
+      "type": "@nimply/n8n-nodes-nimply.nimply",
+      "typeVersion": 1,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "New article in feed": {
+      "main": [
+        [
+          {
+            "node": "Nimply: draft the post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nimply: draft the post": {
+      "main": [
+        [
+          {
+            "node": "Nimply: ask for approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}

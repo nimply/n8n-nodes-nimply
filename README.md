@@ -159,6 +159,12 @@ Ready-to-import workflows live in [`examples/`](examples). To use one, open the 
 | [`lead-to-crm.json`](examples/lead-to-crm.json) | **Nimply Trigger: lead.created** → HTTP Request that sends the lead's name, email, phone and profile to your CRM |
 | [`post-failed-alert.json`](examples/post-failed-alert.json) | **Nimply Trigger: post.failed** → **Post → Get** → Slack alert with the post text and the reason it failed |
 | [`comment-dm-first-comment.json`](examples/comment-dm-first-comment.json) | Fill in a video's Instagram/Facebook post ID, keyword, DM text and guide → **Comment-to-DM → Get Many** → adds the rule to the automation that already watches the account (live ones first), or creates a draft one → the same video's YouTube / TikTok posts that aren't live yet get the guide link as their **first comment** |
+| [`weekly-analytics-to-slack.json`](examples/weekly-analytics-to-slack.json) | Every Monday at 9:00 → **Analytics → Get Workspace Analytics** for the last 7 days → Slack summary of posts published, likes, comments, shares, engagement and followers |
+| [`sheet-to-scheduled-posts.json`](examples/sheet-to-scheduled-posts.json) | New Google Sheets row (`channelIds`, `content`, `publishAt`, optional `firstComment`) → **Post → Create** scheduled at that time, with the first comment when the row has one |
+| [`rss-to-draft-for-approval.json`](examples/rss-to-draft-for-approval.json) | New article in an RSS feed → **Post → Create** as a draft with the title and link → **Post → Request Approval**, so a person approves it before anything publishes |
+| [`design-to-post.json`](examples/design-to-post.json) | Fill in a brief and caption → **Design → Create From Prompt** (waits for the design) → **Media → Upload From URL** saves the design's image → **Post → Create** as a draft with that image |
+| [`form-to-guide-page.json`](examples/form-to-guide-page.json) | n8n form with a title and steps (one per line) → **Guide Page → Create** with one text section per step → **Guide Page → Publish** → the form's last page shows the guide's link |
+| [`post-published-to-slack.json`](examples/post-published-to-slack.json) | **Nimply Trigger: post.published** → **Post → Get** → Slack message with the post text and the link to the live post |
 
 ### Run an agent and use its drafts
 

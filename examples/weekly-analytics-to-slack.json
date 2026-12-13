@@ -1,0 +1,106 @@
+{
+  "name": "Nimply - weekly analytics summary to Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly results in Slack\nEvery Monday at 9:00 this reads the last 7 days of results for all your connected channels and posts a short summary in Slack.\n\n**Fill in:** your Nimply API credential on the Nimply node, and the Slack channel on **Send to Slack**.\n\nThe time follows your workflow's time zone (Workflow settings). Followers is the total today across your channels, not new followers this week. Engagement shows \"not enough data yet\" until your posts have results.",
+        "height": 300,
+        "width": 520
+      },
+      "id": "e0000000-0000-4000-8000-000000000000",
+      "name": "How it works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -300,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "e1000000-0000-4000-8000-000000000001",
+      "name": "Every Monday at 9:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "analytics",
+        "operation": "workspace",
+        "options": {
+          "from": "={{ $now.minus({ days: 7 }).toISO() }}",
+          "to": "={{ $now.toISO() }}"
+        }
+      },
+      "id": "e2000000-0000-4000-8000-000000000002",
+      "name": "Nimply: last 7 days",
+      "type": "@nimply/n8n-nodes-nimply.nimply",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "text": "=*Your week on social media* ({{ $json.from.slice(0, 10) }} to {{ $json.to.slice(0, 10) }})\n• Posts published: {{ $json.postsPublished }}\n• Likes: {{ $json.totalLikes }} · Comments: {{ $json.totalComments }} · Shares: {{ $json.totalShares }}\n• Average engagement: {{ $json.avgEngagement != null ? Number($json.avgEngagement).toFixed(2) + '%' : 'not enough data yet' }}\n• Followers across {{ $json.channelCount }} channels: {{ $json.totalFollowers }}",
+        "otherOptions": {}
+      },
+      "id": "e3000000-0000-4000-8000-000000000003",
+      "name": "Send to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday at 9:00": {
+      "main": [
+        [
+          {
+            "node": "Nimply: last 7 days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nimply: last 7 days": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}

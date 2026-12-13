@@ -1,0 +1,86 @@
+{
+  "name": "Nimply - schedule a post for each new sheet row",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Schedule posts from a Google Sheet\nEach new row in your sheet becomes a scheduled post in Nimply.\n\n**Your sheet needs these column headers in row 1:**\n- `channelIds`: one or more Nimply channel IDs, separated by commas (find them with Nimply → Channel → Get Many)\n- `content`: the post text\n- `publishAt`: when to publish, e.g. `2026-12-20 09:00` (your n8n server's time zone) or `2026-12-20T09:00:00Z` (UTC). Must be in the future.\n- `firstComment` (optional): a comment your account adds right after the post goes live\n\n**Fill in:** the sheet and tab on **New row in sheet**, and your Nimply API credential. Scheduling needs an API key with the `posts:publish` scope. The post publishes on its own at that time, so check rows before you add them.",
+        "height": 420,
+        "width": 560
+      },
+      "id": "f0000000-0000-4000-8000-000000000000",
+      "name": "How it works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        -460
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "id": "f1000000-0000-4000-8000-000000000001",
+      "name": "New row in sheet",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "channelIds": "={{ String($json.channelIds).split(',').map(id => id.trim()).filter(Boolean) }}",
+        "content": "={{ $json.content }}",
+        "schedule": "custom",
+        "scheduledAt": "={{ new Date($json.publishAt).toISOString() }}",
+        "additionalFields": {
+          "firstComment": "={{ $json.firstComment || '' }}"
+        }
+      },
+      "id": "f2000000-0000-4000-8000-000000000002",
+      "name": "Nimply: schedule the post",
+      "type": "@nimply/n8n-nodes-nimply.nimply",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "New row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Nimply: schedule the post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}

@@ -1,0 +1,95 @@
+{
+  "name": "Nimply - tell Slack when a post goes live",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Post published → Slack\nEvery time Nimply publishes a post, this sends its text and a link to the live post to Slack.\n\n**Fill in:** your Nimply API credential on both Nimply nodes and the Slack channel on **Tell the team**. Turn the workflow on (Active) so Nimply can send it events.\n\nOne message is sent per channel a post goes out on. A few networks don't give back a link; then the message says so.",
+        "height": 300,
+        "width": 520
+      },
+      "id": "80000000-0000-4000-8000-000000000000",
+      "name": "How it works",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -300,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "events": [
+          "post.published"
+        ]
+      },
+      "id": "81000000-0000-4000-8000-000000000001",
+      "name": "Post published",
+      "type": "@nimply/n8n-nodes-nimply.nimplyTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "get",
+        "postId": "={{ $json.data.postId }}"
+      },
+      "id": "82000000-0000-4000-8000-000000000002",
+      "name": "Nimply: get post",
+      "type": "@nimply/n8n-nodes-nimply.nimply",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "text": "=A post just went live 🎉\n{{ ($json.content || $json.title || '').slice(0, 280) }}\n{{ $('Post published').item.json.data.postUrl ? 'See it: ' + $('Post published').item.json.data.postUrl : 'No link from this network' }}",
+        "otherOptions": {}
+      },
+      "id": "83000000-0000-4000-8000-000000000003",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Post published": {
+      "main": [
+        [
+          {
+            "node": "Nimply: get post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nimply: get post": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}
