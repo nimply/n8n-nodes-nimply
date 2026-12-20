@@ -51,7 +51,7 @@ The credential is verified against `GET /v1/workspace`.
 
 | Resource | Operation | Description |
 | --- | --- | --- |
-| Post | Create | Create a post on one or more channels (`draft`, `next_slot`, `now`, or a specific datetime), with an optional first comment, "made with AI" label, video thumbnail and client tag |
+| Post | Create | Create a post on one or more channels (`draft`, `next_slot`, `now`, or a specific datetime), with an optional first comment, "made with AI" label, Instagram trial reel, video thumbnail and client tag |
 | Post | Create Bulk | Create up to 50 posts in one request |
 | Post | Create YouTube Video | Upload a video or Short with full YouTube options — category, visibility, license, subscriber notification, embedding, made-for-kids, AI-made content label |
 | Post | Create TikTok Post | Post a video or photos with comment/Duet/Stitch settings and commercial-content disclosure, or send it to the creator's TikTok drafts |
@@ -62,7 +62,7 @@ The credential is verified against `GET /v1/workspace`.
 | Post | Reject | Send a post back with feedback |
 | Post | Get | Get a single post |
 | Post | Get Many | List posts, filterable by status, channel, client tag and source (made in Nimply or posted outside it); cursor pagination handled for you |
-| Post | Update | Change the text, title, first comment, video thumbnail, cover frame or YouTube tags of a draft or scheduled post |
+| Post | Update | Change the text, title, first comment, video thumbnail, cover frame, YouTube tags or Instagram trial reel choice of a draft or scheduled post |
 | Post | Delete | Delete a draft or scheduled post |
 | Post | Schedule | Set or change when a post will publish |
 | Post | Unschedule | Move a scheduled post back to draft and clear its publish time |

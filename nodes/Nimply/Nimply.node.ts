@@ -94,6 +94,22 @@ const coverFrameField: INodeProperties = {
 		'The video frame to use as the cover, in milliseconds from the start. A Thumbnail Media ID wins over it.',
 };
 
+const TRIAL_REEL_DESCRIPTION =
+	'Instagram reels only. A trial reel is shown only to people who do not follow the account. Needs one video and a public professional account with enough followers.';
+
+const TRIAL_REEL_OPTIONS = [
+	{
+		name: 'Trial, I Decide in the Instagram App',
+		value: 'manual',
+		description: 'You share it with followers yourself in the Instagram app',
+	},
+	{
+		name: 'Trial, Share if It Does Well',
+		value: 'auto',
+		description: 'Instagram shares it with followers if it does well',
+	},
+];
+
 /** Copy collection fields into the body, skipping fields left empty. */
 function assignSetFields(body: IDataObject, fields: IDataObject): void {
 	for (const [key, value] of Object.entries(fields)) {
@@ -388,6 +404,14 @@ export class Nimply implements INodeType {
 						type: 'string',
 						default: '',
 						description: 'Title (used by YouTube and Pinterest)',
+					},
+					{
+						displayName: 'Trial Reel (Instagram)',
+						name: 'trialReel',
+						type: 'options',
+						options: TRIAL_REEL_OPTIONS,
+						default: 'manual',
+						description: `${TRIAL_REEL_DESCRIPTION} Other channels get a normal post. If Instagram refuses the trial, the post fails instead of going out to followers.`,
 					},
 				],
 			},
@@ -836,7 +860,7 @@ export class Nimply implements INodeType {
 					show: { resource: ['post'], operation: ['createBulk'] },
 				},
 				description:
-					'JSON array of 1–50 posts. Each item follows the create-post body (channelIds, content, title, contentType, mediaIds, schedule, firstComment, aiGenerated, client, thumbnailMediaId, coverTimestampMs).',
+					'JSON array of 1–50 posts. Each item follows the create-post body (channelIds, content, title, contentType, mediaIds, schedule, firstComment, aiGenerated, trialReel, client, thumbnailMediaId, coverTimestampMs).',
 			},
 
 			// post:get / delete / publish / schedule / update
@@ -970,6 +994,21 @@ export class Nimply implements INodeType {
 						type: 'string',
 						default: '',
 						description: 'New title (used by YouTube and Pinterest)',
+					},
+					{
+						displayName: 'Trial Reel (Instagram)',
+						name: 'trialReel',
+						type: 'options',
+						options: [
+							{
+								name: 'Off (Normal Reel)',
+								value: 'off',
+								description: 'Followers see it like any other reel',
+							},
+							...TRIAL_REEL_OPTIONS,
+						],
+						default: 'off',
+						description: TRIAL_REEL_DESCRIPTION,
 					},
 				],
 			},
@@ -1919,6 +1958,8 @@ export class Nimply implements INodeType {
 							if (key === 'tags') {
 								// One comma-separated line; empty removes the tags.
 								body.tags = splitIds(value as string);
+							} else if (key === 'trialReel') {
+								body.trialReel = value === 'off' ? null : value;
 							} else if (key === 'firstComment' || key === 'thumbnailMediaId') {
 								// Empty clears it.
 								body[key] = value === '' ? null : value;
